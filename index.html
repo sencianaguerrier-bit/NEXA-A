@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXA - IA Multi-Fonctions</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6200ee">
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #121212; color: #ffffff; text-align: center; }
+        
+        /* Écran de Connexion */
+        #auth-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; padding: 20px; }
+        .login-btn { background: #ffffff; color: #000000; border: none; padding: 12px 24px; border-radius: 25px; font-weight: bold; font-size: 16px; cursor: pointer; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 10px rgba(255,255,255,0.1); }
+
+        /* Écran Principal App */
+        #app-screen { display: none; padding: 15px; max-width: 500px; margin: 0 auto; height: 100vh; flex-direction: column; }
+        
+        /* Onglets */
+        .tabs { display: flex; justify-content: space-around; margin-bottom: 15px; background: #1e1e1e; border-radius: 10px; padding: 5px; }
+        .tab { background: none; border: none; color: #aaa; padding: 10px 20px; cursor: pointer; font-size: 16px; font-weight: bold; width: 50%; border-radius: 8px; }
+        .tab.active { background: #6200ee; color: white; }
+
+        .content-section { display: none; flex-direction: column; flex-grow: 1; height: 70vh; }
+        .content-section.active { display: flex; }
+
+        /* Style Chatbot */
+        #chat-box { flex-grow: 1; background: #1e1e1e; border-radius: 12px; padding: 15px; overflow-y: auto; text-align: left; margin-bottom: 10px; display: flex; flex-direction: column; gap: 10px; }
+        .msg { padding: 10px 14px; border-radius: 15px; max-width: 80%; word-wrap: break-word; font-size: 15px; }
+        .msg.user { background: #6200ee; align-self: flex-end; }
+        .msg.bot { background: #333333; align-self: flex-start; }
+
+        .input-area { display: flex; gap: 10px; }
+        input { flex-grow: 1; padding: 14px; border-radius: 10px; border: 1px solid #333; background: #1e1e1e; color: white; font-size: 15px; outline: none; }
+        input:focus { border-color: #bb86fc; }
+        
+        button.action-btn { background: #6200ee; color: white; border: none; padding: 0 20px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        
+        /* Style Image */
+        #img-result-box { margin-top: 15px; width: 100%; border-radius: 12px; display: none; }
+        #img-result { width: 100%; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        .loading { display: none; color: #03dac6; margin: 15px 0; font-weight: bold; }
+        
+        h1 { color: #bb86fc; font-size: 26px; margin-bottom: 15px; }
+        .user-profile { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; font-size: 14px; color: #aaa; }
+        .logout-btn { background: none; border: none; color: #cf6679; cursor: pointer; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <h1>NEXA IA</h1>
+        <p style="color: #aaa; margin-bottom: 30px;">Connecte-toi pour libérer la puissance de NEXA</p>
+        <button class="login-btn" onclick="loginWithGoogle()">
+            <img src="https://lh3.googleusercontent.com/COxitRowZbgHeuPy9VwWO0R279pabRQQ7eg9CZx7mY9EhX22TvZH6g8iACCJPwOct7X6zp20iswBo079itUMNAkWw7m8vcK6RrmbyA" width="20" alt="Google">
+            Continuer avec Google
+        </button>
+    </div>
+
+    <div id="app-screen">
+        <div class="user-profile">
+            <span id="user-name">Bonjour</span>
+            <button class="logout-btn" onclick="logout()">Déconnexion</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('chat-tab', this)">💬 Chatbot</button>
+            <button class="tab" onclick="switchTab('image-tab', this)">🎨 Image IA</button>
+        </div>
+
+        <div id="chat-tab" class="content-section active">
+            <div id="chat-box">
+                <div class="msg bot">Salut ! Je suis le chatbot NEXA. Comment puis-je t'aider aujourd'hui ?</div>
+            </div>
+            <div class="input-area">
+                <input type="text" id="chat-input" placeholder="Pose-moi une question...">
+                <button class="action-btn" onclick="sendMessage()">Envoyer</button>
+            </div>
+        </div>
+
+        <div id="image-tab" class="content-section">
+            <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center;">
+                <p style="color: #aaa; margin-bottom: 15px;">Décris l'image que tu veux (anglais recommandé) :</p>
+                <input type="text" id="image-input" placeholder="Ex: Cyberpunk city, neon rain, ultra realistic...">
+                <button class="action-btn" style="padding: 14px; margin-top: 10px;" onclick="generateImage()">Générer l'image</button>
+                
+                <div class="loading" id="loading">NEXA dessine ton chef-d'œuvre... 🎨</div>
+                <div id="img-result-box">
+                    <img id="img-result" src="" alt="Image générée">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURATION FIREBASE GRATUITE (Google Auth)
+        // Note : Remplace par tes propres clés Firebase si tu veux gérer tes propres utilisateurs sur ton compte Firebase Console.
+        const firebaseConfig = {
+            apiKey: "AIzaSyAsBvEXAMPLE_KEY_DO_NOT_USE_DIRECTLY",
+            authDomain: "nexa-ia-app.firebaseapp.com",
+            projectId: "nexa-ia-app",
+        };
+        
+        // Initialisation si les clés sont valides (on simule une connexion immédiate ou Firebase)
+        if (firebaseConfig.apiKey.includes("EXAMPLE")) {
+            // Mode démo locale automatique si Firebase n'est pas encore lié pour éviter les bugs au premier lancement
+            window.loginWithGoogle = function() {
+                localStorage.setItem("user", "Guerrier");
+                checkUser();
+            };
+            window.logout = function() {
+                localStorage.removeItem("user");
+                location.reload();
+            };
+        } else {
+            firebase.initializeApp(firebaseConfig);
+            const provider = new firebase.auth.GoogleAuthProvider();
+            window.loginWithGoogle = () => firebase.auth().signInWithRedirect(provider);
+            window.logout = () => firebase.auth().signOut();
+            firebase.auth().onAuthStateChanged(user => {
+                if (user) { localStorage.setItem("user", user.displayName); checkUser(); }
+                else { localStorage.removeItem("user"); checkUser(); }
+            });
+        }
+
+        function checkUser() {
+            const user = localStorage.getItem("user");
+            if(user) {
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('app-screen').style.display = 'flex';
+                document.getElementById('user-name').innerText = "Utilisateur : " + user;
+            } else {
+                document.getElementById('auth-screen').style.display = 'flex';
+                document.getElementById('app-screen').style.display = 'none';
+            }
+        }
+        checkUser();
+
+        // CHANGER D'ONGLET
+        function switchTab(tabId, el) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            el.classList.add('active');
+        }
+
+        // FONCTION CHATBOT (Utilise une API d'IA textuelle gratuite et sans clé)
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if(!text) return;
+
+            const chatBox = document.getElementById('chat-box');
+            chatBox.innerHTML += `<div class="msg user">${text}</div>`;
+            input.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Appel à l'API de chat gratuite (DuckDuckGo AI ou texte Pollinations)
+            try {
+                const response = await fetch(`https://text.pollinations.ai/${encodeURIComponent(text)}`);
+                const reply = await response.text();
+                chatBox.innerHTML += `<div class="msg bot">${reply}</div>`;
+            } catch(e) {
+                chatBox.innerHTML += `<div class="msg bot">Oups, j'ai eu un petit problème de connexion. Réessaye !</div>`;
+            }
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // FONCTION GENERATEUR D'IMAGE
+        function generateImage() {
+            const promptValue = document.getElementById('image-input').value;
+            if(!promptValue) return alert("Décris d'abord ton image !");
+            
+            const loading = document.getElementById('loading');
+            const resultBox = document.getElementById('img-result-box');
+            const img = document.getElementById('img-result');
+            
+            loading.style.display = 'block';
+            resultBox.style.display = 'none';
+            
+            const randomSeed = Math.floor(Math.random() * 999999);
+            const url = `https://image.pollinations.ai/p/${encodeURIComponent(promptValue)}?width=512&height=512&seed=${randomSeed}&enhance=true`;
+            
+            img.src = url;
+            img.onload = () => { loading.style.display = 'none'; resultBox.style.display = 'block'; };
+        }
+
+        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+    </script>
+</body>
+</html>
